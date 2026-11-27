@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "QuizBangla",
+    "slug": "quizbangla",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "quizbangla",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.quizbangla.app"
+    },
+    "android": {
+      "package": "com.quizbangla.app"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    }
+  }
+}
