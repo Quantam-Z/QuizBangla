@@ -8,18 +8,18 @@ import { ScreenContainer } from '../components/ScreenContainer';
 import { useTranslations } from '../i18n/translations';
 import { RootStackParamList } from '../navigation/types';
 import { useAppStore } from '../store/useAppStore';
-import { getThemeColors } from '../theme/tokens';
+import { getThemeColors, useResponsiveLayout } from '../theme/tokens';
 import { DigitalCertificate } from '../types/quizbangla';
 
 export function ProfileScreen() {
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { contentMaxWidth, horizontalPadding } = useResponsiveLayout();
   const language = useAppStore((s) => s.language);
   const themeMode = useAppStore((s) => s.themeMode);
   const user = useAppStore((s) => s.user);
   const badges = useAppStore((s) => s.badges);
   const certificates = useAppStore((s) => s.certificates);
   const resultsHistory = useAppStore((s) => s.resultsHistory);
-  const notifications = useAppStore((s) => s.notifications);
 
   const colors = getThemeColors(themeMode);
   const t = useTranslations(language);
@@ -28,7 +28,6 @@ export function ProfileScreen() {
     null
   );
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
   const displayName = language === 'bn' ? user.fullNameBn : user.fullName;
   const initials = user.fullName
     .split(' ')
@@ -37,224 +36,164 @@ export function ProfileScreen() {
     .slice(0, 2)
     .toUpperCase();
 
+  const badgeColors = ['#2563EB', '#16A34A', '#D97706', '#7C3AED', '#DC2626'];
+
   return (
-    <ScreenContainer>
-      <View style={styles.headerRow}>
-        <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>
-          {t.profile.title}
-        </Text>
-        <View style={styles.headerBtns}>
-          <Pressable
-            onPress={() => nav.navigate('Notifications')}
-            style={[
-              styles.iconBtn,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Ionicons
-              name="notifications-outline"
-              size={20}
-              color={colors.textPrimary}
-            />
-            {unreadCount > 0 && (
-              <View style={[styles.badgeDot, { backgroundColor: colors.danger }]}>
-                <Text style={styles.badgeDotText}>{unreadCount}</Text>
-              </View>
-            )}
-          </Pressable>
-          <Pressable
-            onPress={() => nav.navigate('Settings')}
-            style={[
-              styles.iconBtn,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Ionicons
-              name="settings-outline"
-              size={20}
-              color={colors.textPrimary}
-            />
-          </Pressable>
-        </View>
-      </View>
-
-      <View
-        style={[
-          styles.identityCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
-          <Text style={[styles.avatarText, { color: colors.primary }]}>
-            {initials}
-          </Text>
-        </View>
-        <View style={styles.identityText}>
-          <Text style={[styles.name, { color: colors.textPrimary }]}>
-            {displayName}
-          </Text>
-          <Text style={[styles.subInfo, { color: colors.textSecondary }]}>
-            {user.educationalLevel}
-            {user.privacy.showInstitution ? ` · ${user.institution}` : ''}
-          </Text>
-          {user.privacy.showDistrict && (
-            <Text style={[styles.subInfo, { color: colors.textMuted }]}>
-              {user.district}, {user.division} Division · {user.mobileNumber}
-            </Text>
-          )}
-        </View>
-      </View>
-
-      <View style={styles.statsGrid}>
-        <StatBox
-          label="XP"
-          value={user.xp.toLocaleString()}
-          colors={colors}
-        />
-        <StatBox
-          label={t.profile.competitions}
-          value={String(user.totalCompetitions)}
-          colors={colors}
-        />
-        <StatBox
-          label={t.profile.wins}
-          value={String(user.totalWins)}
-          colors={colors}
-        />
-        <StatBox
-          label={t.profile.accuracy}
-          value={`${user.averageAccuracy}%`}
-          colors={colors}
-        />
-      </View>
-
-      <View
-        style={[
-          styles.institutionBanner,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Ionicons name="school-outline" size={22} color={colors.primary} />
-        <View style={styles.instTextWrap}>
-          <Text style={[styles.instTitle, { color: colors.textPrimary }]}>
-            {t.profile.institutionChallenge}: #{user.institutionRank} in{' '}
-            {user.institution}
-          </Text>
-          <Text style={[styles.instSub, { color: colors.textMuted }]}>
-            Verified Institutional Account · {user.division} Division
-          </Text>
-        </View>
-      </View>
-
-      {user.privacy.showAchievements && (
-        <View style={styles.section}>
-          <View style={styles.sectionHead}>
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-              {t.profile.badges} ({badges.filter((b) => b.unlocked).length}/
-              {badges.length})
-            </Text>
-            <Pressable onPress={() => nav.navigate('Achievements')}>
-              <Text style={[styles.linkText, { color: colors.primary }]}>
-                {t.profile.viewAllBadges}
-              </Text>
+    <ScreenContainer noPadding edges={['top']} topBgColor={colors.navy}>
+      <View style={[styles.navyHeader, { backgroundColor: colors.navy }]}>
+        <View
+          style={[
+            styles.headerInner,
+            { maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding },
+          ]}
+        >
+          <View style={styles.topActionRow}>
+            <Pressable
+              onPress={() => nav.navigate('Notifications')}
+              style={styles.headerIconBtn}
+            >
+              <Ionicons name="notifications-outline" size={20} color="#FFFFFF" />
+            </Pressable>
+            <Pressable
+              onPress={() => nav.navigate('Settings')}
+              style={styles.headerIconBtn}
+            >
+              <Ionicons name="settings-outline" size={20} color="#FFFFFF" />
             </Pressable>
           </View>
 
-          <View style={styles.badgeList}>
-            {badges.slice(0, 3).map((b) => (
-              <View
-                key={b.id}
-                style={[
-                  styles.listRowCard,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                <Ionicons
-                  name={b.iconName as keyof typeof Ionicons.glyphMap}
-                  size={20}
-                  color={b.unlocked ? colors.gold : colors.textMuted}
-                />
-                <View style={styles.rowText}>
-                  <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
-                    {language === 'bn' ? b.titleBn : b.title}
-                  </Text>
-                  <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-                    {b.progressText}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-      )}
-
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          {t.profile.certificates} ({certificates.length})
-        </Text>
-
-        {certificates.map((cert) => (
-          <Pressable
-            key={cert.id}
-            onPress={() => setSelectedCert(cert)}
-            style={[
-              styles.listRowCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Ionicons name="ribbon-outline" size={20} color={colors.primary} />
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
-                {language === 'bn' ? cert.competitionTitleBn : cert.competitionTitle}
-              </Text>
-              <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-                {cert.rankText} · {cert.scoreText} · {cert.issuedDate}
+          <View style={styles.avatarCenter}>
+            <View style={styles.avatarRing}>
+              <Text style={[styles.avatarInit, { color: colors.navy }]}>
+                {initials}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-          </Pressable>
-        ))}
+            <Text style={styles.studentName}>{displayName}</Text>
+            <Text style={styles.studentSub}>
+              {user.educationalLevel}
+              {user.privacy.showDistrict ? ` · ${user.district}` : ''}
+            </Text>
+          </View>
+        </View>
       </View>
 
-      {user.privacy.showHistory && (
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t.profile.history}
-          </Text>
-
-          {resultsHistory.length === 0 ? (
-            <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-              {t.profile.noHistory}
+      <View
+        style={[
+          styles.bodyWrap,
+          { maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding },
+        ]}
+      >
+        <View
+          style={[
+            styles.statsCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.statCol}>
+            <Text style={[styles.statVal, { color: colors.textPrimary }]}>
+              {user.xp.toLocaleString()}
             </Text>
-          ) : (
-            resultsHistory.map((res) => (
-              <Pressable
-                key={res.id}
-                onPress={() => nav.navigate('Results', { result: res })}
-                style={[
-                  styles.listRowCard,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                <View style={styles.rowText}>
-                  <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
-                    {language === 'bn'
-                      ? res.competitionTitleBn
-                      : res.competitionTitle}
-                  </Text>
-                  <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-                    {res.completedAt} · Score {res.totalScore}/{res.maxScore} (
-                    {res.accuracyPercent}%) · Rank #{res.rank}
-                  </Text>
-                </View>
-                <Text style={[styles.xpDelta, { color: colors.primary }]}>
-                  +{res.xpEarned} XP
+            <Text style={[styles.statLbl, { color: colors.textMuted }]}>XP</Text>
+          </View>
+          <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.statCol}>
+            <Text style={[styles.statVal, { color: colors.textPrimary }]}>
+              {user.totalCompetitions}
+            </Text>
+            <Text style={[styles.statLbl, { color: colors.textMuted }]}>
+              {t.profile.competitions}
+            </Text>
+          </View>
+          <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.statCol}>
+            <Text style={[styles.statVal, { color: colors.textPrimary }]}>
+              {user.totalWins}
+            </Text>
+            <Text style={[styles.statLbl, { color: colors.textMuted }]}>
+              {t.profile.wins}
+            </Text>
+          </View>
+        </View>
+
+        {user.privacy.showAchievements && (
+          <View style={styles.achSection}>
+            <View style={styles.achHeader}>
+              <Text style={[styles.achTitle, { color: colors.textPrimary }]}>
+                {language === 'bn' ? 'আমার অর্জন' : 'My Achievements'}
+              </Text>
+              <Pressable onPress={() => nav.navigate('Achievements')}>
+                <Text style={[styles.seeAll, { color: colors.primary }]}>
+                  {t.home.seeAll} →
                 </Text>
               </Pressable>
-            ))
-          )}
+            </View>
+
+            <View style={styles.medalsRow}>
+              {badges.concat(badges.slice(0, 1)).slice(0, 5).map((b, idx) => (
+                <Pressable
+                  key={`${b.id}_${idx}`}
+                  onPress={() => nav.navigate('Achievements')}
+                  style={[
+                    styles.medalCircle,
+                    {
+                      backgroundColor: badgeColors[idx % badgeColors.length],
+                      opacity: b.unlocked ? 1 : 0.45,
+                    },
+                  ]}
+                >
+                  <Ionicons name="star" size={22} color="#FFFFFF" />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
+        <View
+          style={[
+            styles.menuCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <MenuRow
+            icon="ribbon-outline"
+            label={`${t.profile.certificates} (${certificates.length})`}
+            onPress={() => {
+              if (certificates[0]) setSelectedCert(certificates[0]);
+              else nav.navigate('Achievements');
+            }}
+            colors={colors}
+          />
+          <MenuRow
+            icon="gift-outline"
+            label={language === 'bn' ? 'পুরস্কারের ইতিহাস' : 'Reward History'}
+            onPress={() => nav.navigate('Achievements')}
+            colors={colors}
+          />
+          <MenuRow
+            icon="time-outline"
+            label={`${t.profile.history} (${resultsHistory.length})`}
+            onPress={() => {
+              if (resultsHistory[0]) {
+                nav.navigate('Results', { result: resultsHistory[0] });
+              }
+            }}
+            colors={colors}
+          />
+          <MenuRow
+            icon="settings-outline"
+            label={t.profile.settings}
+            onPress={() => nav.navigate('Settings')}
+            colors={colors}
+          />
+          <MenuRow
+            icon="help-circle-outline"
+            label={t.settings.helpTitle}
+            onPress={() => nav.navigate('Settings')}
+            colors={colors}
+            isLast
+          />
         </View>
-      )}
+      </View>
 
       <CertificateModal
         visible={selectedCert !== null}
@@ -267,186 +206,163 @@ export function ProfileScreen() {
   );
 }
 
-function StatBox({
+function MenuRow({
+  icon,
   label,
-  value,
+  onPress,
   colors,
+  isLast,
 }: {
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
-  value: string;
+  onPress: () => void;
   colors: ReturnType<typeof getThemeColors>;
+  isLast?: boolean;
 }) {
   return (
-    <View
-      style={[
-        styles.statCard,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.menuRow,
+        !isLast && { borderBottomWidth: 1, borderBottomColor: colors.border },
+        { opacity: pressed ? 0.75 : 1 },
       ]}
     >
-      <Text style={[styles.statVal, { color: colors.textPrimary }]}>{value}</Text>
-      <Text style={[styles.statLbl, { color: colors.textMuted }]}>{label}</Text>
-    </View>
+      <Ionicons name={icon} size={20} color={colors.primary} />
+      <Text style={[styles.menuLabel, { color: colors.textPrimary }]}>
+        {label}
+      </Text>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
+  navyHeader: {
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    paddingTop: 12,
+    paddingBottom: 34,
+  },
+  headerInner: {
+    width: '100%',
+    alignSelf: 'center',
+  },
+  topActionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
   },
-  pageTitle: {
+  headerIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarCenter: {
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+  },
+  avatarRing: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: '#DBEAFE',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarInit: {
     fontSize: 24,
     fontWeight: '800',
   },
-  headerBtns: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  badgeDot: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 4,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  badgeDotText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  identityCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginBottom: 14,
-  },
-  avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
+  studentName: {
+    color: '#FFFFFF',
     fontSize: 20,
     fontWeight: '800',
   },
-  identityText: {
-    flex: 1,
-    gap: 3,
-  },
-  name: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  subInfo: {
+  studentSub: {
+    color: 'rgba(255,255,255,0.82)',
     fontSize: 13,
   },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 14,
+  bodyWrap: {
+    width: '100%',
+    alignSelf: 'center',
+    marginTop: -20,
+    gap: 16,
   },
-  statCard: {
-    flex: 1,
-    minWidth: '22%',
-    borderRadius: 14,
+  statsCard: {
+    borderRadius: 18,
     borderWidth: 1,
-    padding: 12,
+    paddingVertical: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statCol: {
+    flex: 1,
     alignItems: 'center',
     gap: 2,
   },
   statVal: {
-    fontSize: 17,
+    fontSize: 20,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   statLbl: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
-  institutionBanner: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 22,
+  vDivider: {
+    width: 1,
+    height: 32,
   },
-  instTextWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  instTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  instSub: {
-    fontSize: 12,
-  },
-  section: {
+  achSection: {
     gap: 10,
-    marginBottom: 22,
   },
-  sectionHead: {
+  achHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  sectionTitle: {
+  achTitle: {
     fontSize: 17,
+    fontWeight: '800',
+  },
+  seeAll: {
+    fontSize: 13,
     fontWeight: '700',
   },
-  linkText: {
-    fontSize: 13,
-    fontWeight: '600',
+  medalsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
   },
-  badgeList: {
-    gap: 8,
+  medalCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  listRowCard: {
-    borderRadius: 14,
+  menuCard: {
+    borderRadius: 18,
     borderWidth: 1,
-    padding: 14,
+    overflow: 'hidden',
+  },
+  menuRow: {
+    minHeight: 54,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  rowText: {
+  menuLabel: {
     flex: 1,
-    gap: 2,
-  },
-  rowTitle: {
     fontSize: 14,
-    fontWeight: '700',
-  },
-  rowSub: {
-    fontSize: 12,
-    fontVariant: ['tabular-nums'],
-  },
-  xpDelta: {
-    fontSize: 13,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    fontWeight: '600',
   },
 });

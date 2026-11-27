@@ -1,5 +1,4 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
@@ -38,94 +37,61 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primaryText,
+        tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           backgroundColor: colors.tabBarBg,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 66,
+          height: 62,
           paddingTop: 6,
           paddingBottom: 6,
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
-          marginTop: 2,
-        },
-        tabBarItemStyle: {
-          paddingVertical: 2,
         },
         tabBarIcon: ({ focused, color }) => {
           let iconName: keyof typeof Ionicons.glyphMap = 'home-outline';
           if (route.name === 'Home') {
             iconName = focused ? 'home' : 'home-outline';
           } else if (route.name === 'Competitions') {
-            iconName = focused ? 'help-circle' : 'help-circle-outline';
-          } else if (route.name === 'Leaderboard') {
-            iconName = focused ? 'podium' : 'podium-outline';
-          } else if (route.name === 'Rewards') {
             iconName = focused ? 'trophy' : 'trophy-outline';
+          } else if (route.name === 'Leaderboard') {
+            iconName = focused ? 'bar-chart' : 'bar-chart-outline';
+          } else if (route.name === 'Rewards') {
+            iconName = focused ? 'gift' : 'gift-outline';
           } else if (route.name === 'Profile') {
             iconName = focused ? 'person' : 'person-outline';
           }
-          return (
-            <View
-              style={[
-                styles.iconPill,
-                focused && { backgroundColor: colors.primary },
-              ]}
-            >
-              <Ionicons
-                name={iconName}
-                size={20}
-                color={focused ? colors.primaryText : color}
-              />
-            </View>
-          );
+          return <Ionicons name={iconName} size={22} color={color} />;
         },
-        tabBarActiveBackgroundColor: 'transparent',
       })}
     >
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{
-          tabBarLabel: t.tabs.home,
-          tabBarActiveTintColor: colors.primary,
-        }}
+        options={{ tabBarLabel: t.tabs.home }}
       />
       <Tab.Screen
         name="Competitions"
         component={CompetitionsScreen}
-        options={{
-          tabBarLabel: t.tabs.competitions,
-          tabBarActiveTintColor: colors.primary,
-        }}
+        options={{ tabBarLabel: t.tabs.competitions }}
       />
       <Tab.Screen
         name="Leaderboard"
         component={LeaderboardScreen}
-        options={{
-          tabBarLabel: t.tabs.leaderboard,
-          tabBarActiveTintColor: colors.primary,
-        }}
+        options={{ tabBarLabel: t.tabs.leaderboard }}
       />
       <Tab.Screen
         name="Rewards"
         component={RewardsScreen}
-        options={{
-          tabBarLabel: t.tabs.rewards,
-          tabBarActiveTintColor: colors.primary,
-        }}
+        options={{ tabBarLabel: t.tabs.rewards }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{
-          tabBarLabel: t.tabs.profile,
-          tabBarActiveTintColor: colors.primary,
-        }}
+        options={{ tabBarLabel: t.tabs.profile }}
       />
     </Tab.Navigator>
   );
@@ -145,8 +111,8 @@ export function AppNavigator() {
           colors: {
             ...DarkTheme.colors,
             background: colors.background,
-            card: colors.surface,
-            text: colors.textPrimary,
+            card: colors.navy,
+            text: '#FFFFFF',
             border: colors.border,
             primary: colors.primary,
           },
@@ -156,8 +122,8 @@ export function AppNavigator() {
           colors: {
             ...DefaultTheme.colors,
             background: colors.background,
-            card: colors.surface,
-            text: colors.textPrimary,
+            card: colors.navy,
+            text: '#FFFFFF',
             border: colors.border,
             primary: colors.primary,
           },
@@ -167,8 +133,8 @@ export function AppNavigator() {
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator
         screenOptions={{
-          headerStyle: { backgroundColor: colors.surface },
-          headerTintColor: colors.textPrimary,
+          headerStyle: { backgroundColor: colors.navy },
+          headerTintColor: '#FFFFFF',
           headerShadowVisible: false,
           headerTitleStyle: { fontWeight: '700', fontSize: 16 },
         }}
@@ -199,7 +165,7 @@ export function AppNavigator() {
             <Stack.Screen
               name="Results"
               component={ResultsScreen}
-              options={{ title: t.results.title }}
+              options={{ headerShown: false }}
             />
             <Stack.Screen
               name="Achievements"
@@ -222,13 +188,3 @@ export function AppNavigator() {
     </NavigationContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  iconPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-});

@@ -8,13 +8,14 @@ import { ScreenContainer } from '../components/ScreenContainer';
 import { useTranslations } from '../i18n/translations';
 import { RootStackParamList } from '../navigation/types';
 import { useAppStore } from '../store/useAppStore';
-import { getThemeColors } from '../theme/tokens';
+import { getThemeColors, useResponsiveLayout } from '../theme/tokens';
 import { DigitalCertificate } from '../types/quizbangla';
 
 export function ResultsScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'Results'>>();
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { result } = route.params;
+  const { contentMaxWidth, horizontalPadding } = useResponsiveLayout();
 
   const language = useAppStore((s) => s.language);
   const themeMode = useAppStore((s) => s.themeMode);
@@ -23,11 +24,11 @@ export function ResultsScreen() {
   const t = useTranslations(language);
 
   const [showCertModal, setShowCertModal] = useState(false);
-  const [showExplanations, setShowExplanations] = useState(true);
+  const [showDetails, setShowDetails] = useState(false);
 
   const mins = Math.floor(result.timeConsumedSeconds / 60);
   const secs = result.timeConsumedSeconds % 60;
-  const passed = result.accuracyPercent >= 50;
+  const excellent = result.accuracyPercent >= 60;
 
   const previewCert: DigitalCertificate = {
     id: `cert_${result.id}`,
@@ -42,192 +43,167 @@ export function ResultsScreen() {
   };
 
   return (
-    <ScreenContainer edges={['bottom']}>
-      <View style={styles.topTitleRow}>
-        <View style={styles.titleTextCol}>
-          <Text style={[styles.compTitle, { color: colors.textPrimary }]}>
-            {language === 'bn'
-              ? result.competitionTitleBn
-              : result.competitionTitle}
-          </Text>
-          <Text style={[styles.compId, { color: colors.textMuted }]}>
-            ID: {result.id.slice(-8).toUpperCase()} · {result.completedAt}
-          </Text>
-        </View>
+    <ScreenContainer noPadding edges={['top', 'bottom']} topBgColor={colors.navy}>
+      <View style={[styles.navyHero, { backgroundColor: colors.navy }]}>
         <View
           style={[
-            styles.statusTagBox,
-            { backgroundColor: colors.successSoft },
+            styles.heroInner,
+            { maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding },
           ]}
         >
-          <Text style={[styles.statusTagText, { color: colors.success }]}>
-            {language === 'bn' ? 'সম্পন্ন' : 'Completed'}
-          </Text>
-        </View>
-      </View>
-
-      <View
-        style={[
-          styles.passBanner,
-          { backgroundColor: passed ? colors.success : colors.gold },
-        ]}
-      >
-        <View style={styles.passIconCircle}>
-          <Ionicons
-            name={passed ? 'checkmark' : 'ribbon'}
-            size={28}
-            color="#FFFFFF"
-          />
-        </View>
-        <View style={styles.passTextCol}>
-          <Text style={styles.passHeading}>
-            {passed
-              ? language === 'bn'
-                ? 'আপনি উত্তীর্ণ হয়েছেন!'
-                : 'You Passed!'
-              : language === 'bn'
-                ? 'ভালো চেষ্টা!'
-                : 'Completed!'}
-          </Text>
-          <Text style={styles.passSub}>
-            {language === 'bn'
-              ? `আপনার সঠিকতার হার ${result.accuracyPercent}% · অর্জিত +${result.xpEarned} XP`
-              : `${result.accuracyPercent}% accuracy · Earned +${result.xpEarned} XP`}
-          </Text>
-        </View>
-      </View>
-
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-        {language === 'bn' ? 'আমার ফলাফল' : 'My Results'}
-      </Text>
-
-      <View style={styles.gridTwoByTwo}>
-        <View
-          style={[
-            styles.statCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.statTop}>
-            <Ionicons name="document-text-outline" size={18} color={colors.primary} />
-            <Text style={[styles.statVal, { color: colors.textPrimary }]}>
-              {result.correctCount + result.incorrectCount} / {result.totalQuestions}
-            </Text>
-          </View>
-          <Text style={[styles.statLbl, { color: colors.textMuted }]}>
-            {language === 'bn' ? 'উত্তর দেওয়া প্রশ্ন' : 'Questions Answered'}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.statCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.statTop}>
-            <Ionicons name="time-outline" size={18} color={colors.primary} />
-            <Text style={[styles.statVal, { color: colors.textPrimary }]}>
-              {mins}:{String(secs).padStart(2, '0')}
-            </Text>
-          </View>
-          <Text style={[styles.statLbl, { color: colors.textMuted }]}>
-            {t.results.timeSpent}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.statCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.statTop}>
-            <Ionicons name="star" size={18} color={colors.primary} />
-            <Text style={[styles.statVal, { color: colors.textPrimary }]}>
-              {result.totalScore} / {result.maxScore}
-            </Text>
-          </View>
-          <Text style={[styles.statLbl, { color: colors.textMuted }]}>
-            {t.results.score}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.statCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.statTop}>
-            <Ionicons name="podium-outline" size={18} color={colors.gold} />
-            <Text style={[styles.statVal, { color: colors.textPrimary }]}>
-              #{result.rank}
-            </Text>
-          </View>
-          <Text style={[styles.statLbl, { color: colors.textMuted }]}>
-            {t.results.rank}
-          </Text>
-        </View>
-      </View>
-
-      <View
-        style={[
-          styles.metaListCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Text style={[styles.metaRowText, { color: colors.textSecondary }]}>
-          {t.results.correct}: {result.correctCount} · {t.results.incorrect}:{' '}
-          {result.incorrectCount} · {t.results.unanswered}:{' '}
-          {result.unansweredCount}
-        </Text>
-        <Text style={[styles.metaRowText, { color: colors.textSecondary }]}>
-          {result.totalQuestions} Questions · Max {result.maxScore} Marks · +
-          {result.xpEarned} XP
-        </Text>
-      </View>
-
-      {result.certificateEligible && (
-        <Pressable
-          onPress={() => setShowCertModal(true)}
-          style={[
-            styles.certBanner,
-            { backgroundColor: colors.goldSoft, borderColor: colors.gold },
-          ]}
-        >
-          <Ionicons name="ribbon-outline" size={22} color={colors.gold} />
-          <View style={styles.certBannerText}>
-            <Text style={[styles.certTitle, { color: colors.textPrimary }]}>
-              {t.results.certificateEligible}
-            </Text>
-            <Text style={[styles.certSub, { color: colors.gold }]}>
-              {t.results.viewCertificate} →
-            </Text>
-          </View>
-        </Pressable>
-      )}
-
-      {result.breakdowns.length > 0 && (
-        <View style={styles.section}>
           <Pressable
-            onPress={() => setShowExplanations((v) => !v)}
-            style={[
-              styles.viewResultBtn,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
+            onPress={() => nav.popToTop()}
+            style={styles.backBtn}
           >
-            <Text style={[styles.viewResultText, { color: colors.primary }]}>
-              {showExplanations
-                ? language === 'bn'
-                  ? 'ব্যাখ্যা লুকান'
-                  : 'Hide Answer Explanations'
-                : t.results.explanations}
-            </Text>
+            <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
           </Pressable>
 
-          {showExplanations &&
-            result.breakdowns.map((item, idx) => (
+          <View style={styles.trophyCenter}>
+            <View style={styles.trophyHalo}>
+              <Ionicons name="trophy" size={56} color={colors.goldCta} />
+            </View>
+          </View>
+        </View>
+      </View>
+
+      <View
+        style={[
+          styles.bodyWrap,
+          { maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding },
+        ]}
+      >
+        <View
+          style={[
+            styles.scoreCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text
+            style={[
+              styles.excellentText,
+              { color: excellent ? '#D9383A' : colors.primary },
+            ]}
+          >
+            {excellent
+              ? language === 'bn'
+                ? 'অসাধারণ!'
+                : 'Excellent!'
+              : language === 'bn'
+                ? 'ভালো চেষ্টা!'
+                : 'Good Effort!'}
+          </Text>
+
+          <Text style={[styles.youScored, { color: colors.textSecondary }]}>
+            {language === 'bn' ? 'আপনার স্কোর' : 'You scored'}
+          </Text>
+
+          <Text style={[styles.bigScore, { color: colors.textPrimary }]}>
+            {result.totalScore} / {result.maxScore}
+          </Text>
+
+          <Text style={[styles.accuracyLine, { color: colors.textSecondary }]}>
+            {result.accuracyPercent}% {t.results.accuracy} | {mins} min {secs} sec
+          </Text>
+
+          <View style={styles.twoBoxesRow}>
+            <View
+              style={[
+                styles.miniStatBox,
+                {
+                  backgroundColor: colors.goldSoft,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.miniStatLbl, { color: colors.textSecondary }]}>
+                {language === 'bn' ? 'র‍্যাংক' : 'Rank'}
+              </Text>
+              <Text style={[styles.miniStatVal, { color: colors.textPrimary }]}>
+                #{result.rank}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.miniStatBox,
+                {
+                  backgroundColor: colors.goldSoft,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.miniStatLbl, { color: colors.textSecondary }]}>
+                {t.results.xpEarned}
+              </Text>
+              <View style={styles.xpValRow}>
+                <Ionicons name="star" size={18} color={colors.goldCta} />
+                <Text style={[styles.miniStatVal, { color: colors.textPrimary }]}>
+                  +{result.xpEarned}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {result.certificateEligible && (
+            <Pressable
+              onPress={() => setShowCertModal(true)}
+              style={[
+                styles.certLinkBtn,
+                {
+                  backgroundColor: colors.primarySoft,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons name="ribbon" size={18} color={colors.primary} />
+              <Text style={[styles.certLinkText, { color: colors.primary }]}>
+                {t.results.viewCertificate}
+              </Text>
+            </Pressable>
+          )}
+
+          {result.breakdowns.length > 0 && (
+            <Pressable
+              onPress={() => setShowDetails((v) => !v)}
+              style={[
+                styles.viewDetailsBtn,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.borderStrong,
+                },
+              ]}
+            >
+              <Text
+                style={[styles.viewDetailsText, { color: colors.textPrimary }]}
+              >
+                {showDetails
+                  ? language === 'bn'
+                    ? 'বিস্তারিত লুকান'
+                    : 'Hide Details'
+                  : language === 'bn'
+                    ? 'বিস্তারিত দেখুন'
+                    : 'View Details'}
+              </Text>
+            </Pressable>
+          )}
+
+          <Pressable
+            onPress={() => nav.popToTop()}
+            style={[styles.goldHomeBtn, { backgroundColor: colors.goldCta }]}
+          >
+            <Text style={[styles.goldHomeText, { color: colors.goldCtaText }]}>
+              {t.results.backHome}
+            </Text>
+          </Pressable>
+        </View>
+
+        {showDetails && result.breakdowns.length > 0 && (
+          <View style={styles.explanationsWrap}>
+            <Text style={[styles.expHeading, { color: colors.textPrimary }]}>
+              {t.results.explanations}
+            </Text>
+
+            {result.breakdowns.map((item, idx) => (
               <View
                 key={item.questionId}
                 style={[
@@ -263,7 +239,9 @@ export function ResultsScreen() {
                   {language === 'bn' ? item.promptBn : item.prompt}
                 </Text>
 
-                <Text style={[styles.answerLine, { color: colors.textSecondary }]}>
+                <Text
+                  style={[styles.answerLine, { color: colors.textSecondary }]}
+                >
                   {t.results.yourAnswer}: {item.userAnswerDisplay}
                 </Text>
                 {!item.isCorrect && (
@@ -277,17 +255,9 @@ export function ResultsScreen() {
                 </Text>
               </View>
             ))}
-        </View>
-      )}
-
-      <Pressable
-        onPress={() => nav.popToTop()}
-        style={[styles.homeBtn, { backgroundColor: colors.primary }]}
-      >
-        <Text style={[styles.homeBtnText, { color: colors.primaryText }]}>
-          {language === 'bn' ? 'আরেকটি পরীক্ষা দিন' : 'Try Another Exam'}
-        </Text>
-      </Pressable>
+          </View>
+        )}
+      </View>
 
       <CertificateModal
         visible={showCertModal}
@@ -301,143 +271,138 @@ export function ResultsScreen() {
 }
 
 const styles = StyleSheet.create({
-  topTitleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginBottom: 14,
+  navyHero: {
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    paddingTop: 12,
+    paddingBottom: 34,
   },
-  titleTextCol: {
-    flex: 1,
-    gap: 2,
+  heroInner: {
+    width: '100%',
+    alignSelf: 'center',
   },
-  compTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    lineHeight: 24,
+  backBtn: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
   },
-  compId: {
-    fontSize: 12,
-    fontVariant: ['tabular-nums'],
-  },
-  statusTagBox: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  statusTagText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  passBanner: {
-    borderRadius: 16,
-    padding: 18,
-    flexDirection: 'row',
+  trophyCenter: {
     alignItems: 'center',
-    gap: 14,
-    marginBottom: 18,
+    paddingVertical: 10,
   },
-  passIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.22)',
+  trophyHalo: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: 'rgba(255,255,255,0.14)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  passTextCol: {
-    flex: 1,
-    gap: 2,
+  bodyWrap: {
+    width: '100%',
+    alignSelf: 'center',
+    marginTop: -20,
+    gap: 16,
   },
-  passHeading: {
-    color: '#FFFFFF',
-    fontSize: 19,
+  scoreCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 22,
+    alignItems: 'center',
+    gap: 10,
+  },
+  excellentText: {
+    fontSize: 28,
     fontWeight: '800',
   },
-  passSub: {
-    color: 'rgba(255,255,255,0.92)',
-    fontSize: 13,
+  youScored: {
+    fontSize: 14,
     fontWeight: '600',
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 10,
+  bigScore: {
+    fontSize: 38,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
-  gridTwoByTwo: {
+  accuracyLine: {
+    fontSize: 13,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  twoBoxesRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 12,
+    gap: 12,
+    width: '100%',
+    marginTop: 8,
   },
-  statCard: {
-    width: '48.2%',
-    borderRadius: 14,
+  miniStatBox: {
+    flex: 1,
+    borderRadius: 16,
     borderWidth: 1,
     padding: 14,
-    gap: 6,
+    alignItems: 'center',
+    gap: 4,
   },
-  statTop: {
+  miniStatLbl: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  miniStatVal: {
+    fontSize: 20,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  xpValRow: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  certLinkBtn: {
+    width: '100%',
+    minHeight: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
+    marginTop: 4,
   },
-  statVal: {
-    fontSize: 18,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  statLbl: {
-    fontSize: 12,
-  },
-  metaListCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
-    gap: 6,
-    marginBottom: 14,
-  },
-  metaRowText: {
-    fontSize: 13,
-    fontWeight: '500',
-    fontVariant: ['tabular-nums'],
-  },
-  certBanner: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 16,
-  },
-  certBannerText: {
-    flex: 1,
-    gap: 2,
-  },
-  certTitle: {
+  certLinkText: {
     fontSize: 14,
     fontWeight: '700',
   },
-  certSub: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  section: {
-    gap: 10,
-    marginBottom: 16,
-  },
-  viewResultBtn: {
-    minHeight: 46,
-    borderRadius: 12,
+  viewDetailsBtn: {
+    width: '100%',
+    minHeight: 48,
+    borderRadius: 14,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 4,
   },
-  viewResultText: {
+  viewDetailsText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  goldHomeBtn: {
+    width: '100%',
+    minHeight: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  goldHomeText: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  explanationsWrap: {
+    gap: 10,
+  },
+  expHeading: {
+    fontSize: 17,
+    fontWeight: '800',
   },
   breakdownCard: {
     borderRadius: 14,
@@ -471,15 +436,5 @@ const styles = StyleSheet.create({
   explanation: {
     fontSize: 13,
     lineHeight: 19,
-  },
-  homeBtn: {
-    minHeight: 50,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  homeBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
   },
 });

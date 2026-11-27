@@ -20,7 +20,7 @@ import {
 import { useTranslations } from '../i18n/translations';
 import { RootStackParamList } from '../navigation/types';
 import { useAppStore } from '../store/useAppStore';
-import { getThemeColors } from '../theme/tokens';
+import { getThemeColors, useResponsiveLayout } from '../theme/tokens';
 import {
   CompetitionResult,
   QuestionResultBreakdown,
@@ -48,6 +48,7 @@ export function QuizScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'Quiz'>>();
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { competitionId } = route.params;
+  const { contentMaxWidth, horizontalPadding } = useResponsiveLayout();
 
   const language = useAppStore((s) => s.language);
   const themeMode = useAppStore((s) => s.themeMode);
@@ -218,12 +219,12 @@ export function QuizScreen() {
       );
       const simulatedRank =
         accuracyPercent >= 85
-          ? 2
+          ? 12
           : accuracyPercent >= 65
-            ? 9
+            ? 48
             : accuracyPercent >= 40
-              ? 42
-              : 185;
+              ? 142
+              : 248;
 
       const result: CompetitionResult = {
         id: `res_${Date.now()}`,
@@ -280,6 +281,7 @@ export function QuizScreen() {
 
   if (!comp || !currentQuestion) return null;
 
+  const hours = '00';
   const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secs = String(secondsLeft % 60).padStart(2, '0');
   const timerLow = secondsLeft <= 60;
@@ -331,96 +333,343 @@ export function QuizScreen() {
     language === 'bn' ? currentQuestion.promptBn : currentQuestion.prompt;
 
   return (
-    <ScreenContainer scrollable={false} edges={['top', 'bottom']}>
-      <Text
-        numberOfLines={1}
-        style={[styles.examTitleBar, { color: colors.textPrimary }]}
-      >
-        {language === 'bn' ? comp.titleBn : comp.title}
-      </Text>
-
-      <View
-        style={[styles.cobaltHeader, { backgroundColor: colors.primaryDark }]}
-      >
-        <View style={styles.cobaltTopRow}>
-          <View>
-            <Text style={styles.cobaltSub}>
-              {language === 'bn' ? 'প্রশ্ন' : 'Questions'}
-            </Text>
-            <Text style={styles.cobaltCount}>
-              {currentIndex + 1} {t.quiz.of} {questions.length}
-            </Text>
-          </View>
-
-          <View style={styles.cobaltRight}>
+    <ScreenContainer
+      scrollable={false}
+      noPadding
+      edges={['top', 'bottom']}
+      topBgColor={colors.navy}
+    >
+      <View style={[styles.navyTopBar, { backgroundColor: colors.navy }]}>
+        <View
+          style={[
+            styles.topBarInner,
+            { maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding },
+          ]}
+        >
+          <View style={styles.topRow}>
             <Pressable
-              onPress={() => setShowConfirmModal(true)}
-              style={styles.finishPill}
+              onPress={() => nav.goBack()}
+              style={styles.headerBackBtn}
             >
-              <Text style={[styles.finishPillText, { color: colors.primaryDark }]}>
-                {language === 'bn' ? 'পরীক্ষা শেষ' : 'Finish Exam'}
+              <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+              <Text style={styles.qCounterTitle}>
+                Q. {currentIndex + 1} / {questions.length}
               </Text>
             </Pressable>
 
-            <Pressable
-              onPress={() => setShowNavModal(true)}
-              accessibilityLabel="Exam Progress Grid"
-              style={styles.gridIconBtn}
-            >
-              <Ionicons name="grid" size={18} color="#FFFFFF" />
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.segmentedBar}>
-          {questions.map((q, idx) => {
-            const answered = isQuestionAnswered(q, answers[q.id]);
-            const isCur = idx === currentIndex;
-            return (
+            <View style={styles.topRightRow}>
               <Pressable
-                key={q.id}
-                onPress={() => {
-                  setSelectedLeftId(null);
-                  setCurrentIndex(idx);
-                }}
-                style={[
-                  styles.segTick,
-                  {
-                    backgroundColor: isCur
-                      ? '#EF4444'
-                      : answered
-                        ? '#93C5FD'
-                        : 'rgba(255,255,255,0.28)',
-                  },
-                ]}
-              />
-            );
-          })}
+                onPress={() => setShowNavModal(true)}
+                style={styles.gridMapBtn}
+              >
+                <Ionicons name="grid-outline" size={16} color="#FFFFFF" />
+              </Pressable>
+
+              <View style={styles.timerChip}>
+                <Ionicons
+                  name="time-outline"
+                  size={16}
+                  color={timerLow ? '#FCA5A5' : '#FFFFFF'}
+                />
+                <Text
+                  style={[
+                    styles.timerText,
+                    { color: timerLow ? '#FCA5A5' : '#FFFFFF' },
+                  ]}
+                >
+                  {hours}:{minutes}:{secs}
+                </Text>
+              </View>
+            </View>
+          </View>
         </View>
       </View>
 
-      <View style={styles.timerStrip}>
-        <View>
-          <Text style={[styles.timerLabel, { color: colors.textMuted }]}>
-            {language === 'bn' ? 'অবশিষ্ট সময়' : 'Time remaining'}
-          </Text>
-          <Text
+      <ScrollView
+        style={styles.questionScroll}
+        contentContainerStyle={[
+          styles.questionScrollContent,
+          {
+            maxWidth: contentMaxWidth,
+            paddingHorizontal: horizontalPadding,
+          },
+        ]}
+      >
+        {currentQuestion.type === 'passage' && currentQuestion.passage && (
+          <View
             style={[
-              styles.timerValue,
-              { color: timerLow ? colors.danger : colors.textPrimary },
+              styles.passageCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
             ]}
           >
-            {minutes}:{secs} secs{' '}
-            <Text style={[styles.timerTotal, { color: colors.textMuted }]}>
-              / {comp.durationMinutes} min
+            <Text style={[styles.passageLabel, { color: colors.primary }]}>
+              {t.quiz.readPassage}
             </Text>
+            <Text style={[styles.passageBody, { color: colors.textPrimary }]}>
+              {language === 'bn'
+                ? currentQuestion.passageBn
+                : currentQuestion.passage}
+            </Text>
+          </View>
+        )}
+
+        <Text style={[styles.questionPrompt, { color: colors.textPrimary }]}>
+          {promptText}
+        </Text>
+
+        {currentQuestion.type === 'math' && currentQuestion.mathExpression && (
+          <View
+            style={[
+              styles.mathBox,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.mathText, { color: colors.textPrimary }]}>
+              {currentQuestion.mathExpression}
+            </Text>
+          </View>
+        )}
+
+        {currentQuestion.type === 'image_based' && (
+          <View
+            style={[
+              styles.imageCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            {lowDataMode && !loadedLowDataImages[currentQuestion.id] ? (
+              <View style={styles.lowDataBox}>
+                <Ionicons
+                  name="cellular-outline"
+                  size={24}
+                  color={colors.textMuted}
+                />
+                <Text
+                  style={[styles.lowDataText, { color: colors.textSecondary }]}
+                >
+                  {t.quiz.lowDataImageNotice}
+                </Text>
+                <Pressable
+                  onPress={() =>
+                    setLoadedLowDataImages((prev) => ({
+                      ...prev,
+                      [currentQuestion.id]: true,
+                    }))
+                  }
+                  style={[styles.loadImgBtn, { backgroundColor: colors.navy }]}
+                >
+                  <Text style={styles.loadImgText}>
+                    {t.quiz.loadImageAnyway}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <Image
+                  source={PRISM_DIAGRAM}
+                  resizeMode="contain"
+                  style={styles.diagramImg}
+                />
+                <Text style={[styles.imgCaption, { color: colors.textMuted }]}>
+                  {language === 'bn'
+                    ? currentQuestion.imageCaptionBn
+                    : currentQuestion.imageCaption}
+                </Text>
+              </>
+            )}
+          </View>
+        )}
+
+        {currentQuestion.type === 'multi_mcq' && (
+          <Text style={[styles.helperHint, { color: colors.primary }]}>
+            {t.quiz.selectMultipleHint}
           </Text>
-        </View>
+        )}
+
+        {currentQuestion.options && (
+          <View style={styles.optionsWrap}>
+            {currentQuestion.options.map((opt, idx) => {
+              const selectedArr = Array.isArray(currentAnswer)
+                ? currentAnswer
+                : [];
+              const selected = selectedArr.includes(opt.id);
+              const letter = String.fromCharCode(65 + idx);
+              return (
+                <Pressable
+                  key={opt.id}
+                  onPress={() => selectOption(opt.id)}
+                  style={({ pressed }) => [
+                    styles.optionCard,
+                    {
+                      backgroundColor: selected
+                        ? colors.successSoft
+                        : colors.surface,
+                      borderColor: selected ? colors.success : colors.border,
+                      opacity: pressed ? 0.9 : 1,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.letterBadge,
+                      {
+                        backgroundColor: selected
+                          ? colors.success
+                          : colors.surfaceSecondary,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.letterText,
+                        { color: selected ? '#FFFFFF' : colors.textPrimary },
+                      ]}
+                    >
+                      {letter}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[styles.optionLabel, { color: colors.textPrimary }]}
+                  >
+                    {language === 'bn' ? opt.labelBn : opt.label}
+                  </Text>
+                  {selected && (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={22}
+                      color={colors.success}
+                    />
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
+        {currentQuestion.type === 'fill_blank' && (
+          <TextInput
+            value={typeof currentAnswer === 'string' ? currentAnswer : ''}
+            onChangeText={(txt) =>
+              setAnswers((prev) => ({ ...prev, [currentQuestion.id]: txt }))
+            }
+            placeholder={t.quiz.fillPlaceholder}
+            placeholderTextColor={colors.textMuted}
+            style={[
+              styles.fillInput,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+                color: colors.textPrimary,
+              },
+            ]}
+          />
+        )}
+
+        {currentQuestion.type === 'matching' &&
+          currentQuestion.matchingPairs && (
+            <View style={styles.matchingWrap}>
+              <Text style={[styles.helperHint, { color: colors.primary }]}>
+                {t.quiz.matchingHint}
+              </Text>
+              <View style={styles.matchingColumns}>
+                <View style={styles.matchCol}>
+                  {currentQuestion.matchingPairs.map((pair, idx) => {
+                    const isActive = selectedLeftId === pair.id;
+                    const mapVal =
+                      typeof currentAnswer === 'object' &&
+                      !Array.isArray(currentAnswer)
+                        ? currentAnswer
+                        : {};
+                    const isLinked = Boolean(mapVal[pair.id]);
+                    return (
+                      <Pressable
+                        key={pair.id}
+                        onPress={() => setSelectedLeftId(pair.id)}
+                        style={[
+                          styles.matchItem,
+                          {
+                            backgroundColor: isActive
+                              ? colors.primarySoft
+                              : colors.surface,
+                            borderColor: isActive
+                              ? colors.primary
+                              : isLinked
+                                ? colors.success
+                                : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[styles.matchIdx, { color: colors.textMuted }]}
+                        >
+                          {idx + 1}.
+                        </Text>
+                        <Text
+                          style={[styles.matchText, { color: colors.textPrimary }]}
+                        >
+                          {language === 'bn' ? pair.leftBn : pair.left}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.matchCol}>
+                  {shuffledRightPairs.map((pair) => {
+                    const mapVal =
+                      typeof currentAnswer === 'object' &&
+                      !Array.isArray(currentAnswer)
+                        ? currentAnswer
+                        : {};
+                    const linkedLeftIdx =
+                      currentQuestion.matchingPairs!.findIndex(
+                        (l) => mapVal[l.id] === pair.id
+                      );
+                    return (
+                      <Pressable
+                        key={pair.id}
+                        onPress={() => handleMatchRight(pair.id)}
+                        style={[
+                          styles.matchItem,
+                          {
+                            backgroundColor:
+                              linkedLeftIdx >= 0
+                                ? colors.successSoft
+                                : colors.surface,
+                            borderColor:
+                              linkedLeftIdx >= 0
+                                ? colors.success
+                                : colors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[styles.matchText, { color: colors.textPrimary }]}
+                        >
+                          {language === 'bn' ? pair.rightBn : pair.right}
+                        </Text>
+                        {linkedLeftIdx >= 0 && (
+                          <Text
+                            style={[styles.linkedTag, { color: colors.success }]}
+                          >
+                            #{linkedLeftIdx + 1}
+                          </Text>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            </View>
+          )}
 
         <Pressable
           onPress={toggleMarkReview}
           style={[
-            styles.markPill,
+            styles.markReviewBtn,
             {
               backgroundColor: isMarked ? colors.goldSoft : colors.surface,
               borderColor: isMarked ? colors.gold : colors.border,
@@ -429,374 +678,70 @@ export function QuizScreen() {
         >
           <Ionicons
             name={isMarked ? 'bookmark' : 'bookmark-outline'}
-            size={15}
-            color={isMarked ? colors.gold : colors.textSecondary}
+            size={17}
+            color={isMarked ? colors.gold : colors.textPrimary}
           />
           <Text
             style={[
-              styles.markPillText,
+              styles.markReviewText,
               { color: isMarked ? colors.gold : colors.textPrimary },
             ]}
           >
-            {language === 'bn' ? 'নম্বর' : 'Mark'}{' '}
-            {comp.marksPerQuestion || currentQuestion.marks}
+            {isMarked ? t.quiz.marked : t.quiz.markForReview}
           </Text>
         </Pressable>
-      </View>
-
-      <ScrollView
-        style={styles.questionScroll}
-        contentContainerStyle={styles.questionScrollContent}
-      >
-        <View
-          style={[
-            styles.questionCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          {currentQuestion.type === 'passage' && currentQuestion.passage && (
-            <View
-              style={[
-                styles.passageCard,
-                {
-                  backgroundColor: colors.surfaceSecondary,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.passageLabel, { color: colors.primary }]}>
-                {t.quiz.readPassage}
-              </Text>
-              <Text style={[styles.passageBody, { color: colors.textPrimary }]}>
-                {language === 'bn'
-                  ? currentQuestion.passageBn
-                  : currentQuestion.passage}
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.promptHeader}>
-            <Text style={[styles.qIdxNum, { color: colors.textMuted }]}>
-              {currentIndex + 1}
-            </Text>
-            <Text style={[styles.questionPrompt, { color: colors.textPrimary }]}>
-              {promptText}
-            </Text>
-          </View>
-
-          {currentQuestion.type === 'math' && currentQuestion.mathExpression && (
-            <View
-              style={[
-                styles.mathBox,
-                {
-                  backgroundColor: colors.surfaceSecondary,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.mathText, { color: colors.textPrimary }]}>
-                {currentQuestion.mathExpression}
-              </Text>
-            </View>
-          )}
-
-          {currentQuestion.type === 'image_based' && (
-            <View
-              style={[
-                styles.imageCard,
-                {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              {lowDataMode && !loadedLowDataImages[currentQuestion.id] ? (
-                <View style={styles.lowDataBox}>
-                  <Ionicons
-                    name="cellular-outline"
-                    size={24}
-                    color={colors.textMuted}
-                  />
-                  <Text
-                    style={[styles.lowDataText, { color: colors.textSecondary }]}
-                  >
-                    {t.quiz.lowDataImageNotice}
-                  </Text>
-                  <Pressable
-                    onPress={() =>
-                      setLoadedLowDataImages((prev) => ({
-                        ...prev,
-                        [currentQuestion.id]: true,
-                      }))
-                    }
-                    style={[styles.loadImgBtn, { backgroundColor: colors.primary }]}
-                  >
-                    <Text
-                      style={[styles.loadImgText, { color: colors.primaryText }]}
-                    >
-                      {t.quiz.loadImageAnyway}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <>
-                  <Image
-                    source={PRISM_DIAGRAM}
-                    resizeMode="contain"
-                    style={styles.diagramImg}
-                  />
-                  <Text style={[styles.imgCaption, { color: colors.textMuted }]}>
-                    {language === 'bn'
-                      ? currentQuestion.imageCaptionBn
-                      : currentQuestion.imageCaption}
-                  </Text>
-                </>
-              )}
-            </View>
-          )}
-
-          {currentQuestion.type === 'multi_mcq' && (
-            <Text style={[styles.helperHint, { color: colors.primary }]}>
-              {t.quiz.selectMultipleHint}
-            </Text>
-          )}
-
-          {currentQuestion.options && (
-            <View style={styles.optionsWrap}>
-              {currentQuestion.options.map((opt) => {
-                const selectedArr = Array.isArray(currentAnswer)
-                  ? currentAnswer
-                  : [];
-                const selected = selectedArr.includes(opt.id);
-                return (
-                  <Pressable
-                    key={opt.id}
-                    onPress={() => selectOption(opt.id)}
-                    style={({ pressed }) => [
-                      styles.optionRow,
-                      {
-                        backgroundColor: selected
-                          ? colors.primarySoft
-                          : 'transparent',
-                        borderColor: selected ? colors.primary : colors.border,
-                        opacity: pressed ? 0.88 : 1,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.radioCircle,
-                        {
-                          borderColor: selected
-                            ? colors.primary
-                            : colors.borderStrong,
-                          backgroundColor: selected
-                            ? colors.primary
-                            : 'transparent',
-                        },
-                      ]}
-                    >
-                      {selected && (
-                        <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-                      )}
-                    </View>
-                    <Text
-                      style={[styles.optionLabel, { color: colors.textPrimary }]}
-                    >
-                      {language === 'bn' ? opt.labelBn : opt.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-
-          {currentQuestion.type === 'fill_blank' && (
-            <TextInput
-              value={typeof currentAnswer === 'string' ? currentAnswer : ''}
-              onChangeText={(txt) =>
-                setAnswers((prev) => ({ ...prev, [currentQuestion.id]: txt }))
-              }
-              placeholder={t.quiz.fillPlaceholder}
-              placeholderTextColor={colors.textMuted}
-              style={[
-                styles.fillInput,
-                {
-                  backgroundColor: colors.background,
-                  borderColor: colors.borderStrong,
-                  color: colors.textPrimary,
-                },
-              ]}
-            />
-          )}
-
-          {currentQuestion.type === 'matching' &&
-            currentQuestion.matchingPairs && (
-              <View style={styles.matchingWrap}>
-                <Text style={[styles.helperHint, { color: colors.primary }]}>
-                  {t.quiz.matchingHint}
-                </Text>
-                <View style={styles.matchingColumns}>
-                  <View style={styles.matchCol}>
-                    {currentQuestion.matchingPairs.map((pair, idx) => {
-                      const isActive = selectedLeftId === pair.id;
-                      const mapVal =
-                        typeof currentAnswer === 'object' &&
-                        !Array.isArray(currentAnswer)
-                          ? currentAnswer
-                          : {};
-                      const isLinked = Boolean(mapVal[pair.id]);
-                      return (
-                        <Pressable
-                          key={pair.id}
-                          onPress={() => setSelectedLeftId(pair.id)}
-                          style={[
-                            styles.matchItem,
-                            {
-                              backgroundColor: isActive
-                                ? colors.primarySoft
-                                : colors.background,
-                              borderColor: isActive
-                                ? colors.primary
-                                : isLinked
-                                  ? colors.success
-                                  : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[styles.matchIdx, { color: colors.textMuted }]}
-                          >
-                            {idx + 1}.
-                          </Text>
-                          <Text
-                            style={[
-                              styles.matchText,
-                              { color: colors.textPrimary },
-                            ]}
-                          >
-                            {language === 'bn' ? pair.leftBn : pair.left}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-
-                  <View style={styles.matchCol}>
-                    {shuffledRightPairs.map((pair) => {
-                      const mapVal =
-                        typeof currentAnswer === 'object' &&
-                        !Array.isArray(currentAnswer)
-                          ? currentAnswer
-                          : {};
-                      const linkedLeftIdx =
-                        currentQuestion.matchingPairs!.findIndex(
-                          (l) => mapVal[l.id] === pair.id
-                        );
-                      return (
-                        <Pressable
-                          key={pair.id}
-                          onPress={() => handleMatchRight(pair.id)}
-                          style={[
-                            styles.matchItem,
-                            {
-                              backgroundColor:
-                                linkedLeftIdx >= 0
-                                  ? colors.primarySoft
-                                  : colors.background,
-                              borderColor:
-                                linkedLeftIdx >= 0
-                                  ? colors.primary
-                                  : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.matchText,
-                              { color: colors.textPrimary },
-                            ]}
-                          >
-                            {language === 'bn' ? pair.rightBn : pair.right}
-                          </Text>
-                          {linkedLeftIdx >= 0 && (
-                            <Text
-                              style={[styles.linkedTag, { color: colors.primary }]}
-                            >
-                              #{linkedLeftIdx + 1}
-                            </Text>
-                          )}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              </View>
-            )}
-        </View>
       </ScrollView>
 
       <View
         style={[
-          styles.bottomBar,
+          styles.bottomBarWrap,
           { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >
-        <Pressable
-          disabled={currentIndex === 0}
-          onPress={() => {
-            setSelectedLeftId(null);
-            setCurrentIndex((i) => Math.max(0, i - 1));
-          }}
+        <View
           style={[
-            styles.backBtn,
-            {
-              backgroundColor: colors.background,
-              borderColor: colors.border,
-              opacity: currentIndex === 0 ? 0.45 : 1,
-            },
+            styles.bottomBarInner,
+            { maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding },
           ]}
         >
-          <Text style={[styles.backBtnText, { color: colors.textPrimary }]}>
-            {language === 'bn' ? 'পিছনে' : 'Back'}
-          </Text>
-        </Pressable>
+          <Pressable
+            disabled={currentIndex === 0}
+            onPress={() => {
+              setSelectedLeftId(null);
+              setCurrentIndex((i) => Math.max(0, i - 1));
+            }}
+            style={[
+              styles.prevBtn,
+              {
+                backgroundColor: colors.background,
+                borderColor: colors.border,
+                opacity: currentIndex === 0 ? 0.45 : 1,
+              },
+            ]}
+          >
+            <Ionicons name="arrow-back" size={16} color={colors.textPrimary} />
+            <Text style={[styles.prevText, { color: colors.textPrimary }]}>
+              {t.quiz.previous}
+            </Text>
+          </Pressable>
 
-        <Pressable
-          onPress={() => {
-            setSelectedLeftId(null);
-            if (currentIndex < questions.length - 1) {
-              setCurrentIndex((i) => i + 1);
-            } else {
-              setShowConfirmModal(true);
-            }
-          }}
-          style={[styles.skipBtn, { backgroundColor: colors.primarySoft }]}
-        >
-          <Text style={[styles.skipBtnText, { color: colors.primary }]}>
-            {language === 'bn' ? 'স্কিপ' : 'Skip'}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            setSelectedLeftId(null);
-            if (currentIndex < questions.length - 1) {
-              setCurrentIndex((i) => i + 1);
-            } else {
-              setShowConfirmModal(true);
-            }
-          }}
-          style={[styles.saveNextBtn, { backgroundColor: colors.primary }]}
-        >
-          <Text style={[styles.saveNextText, { color: colors.primaryText }]}>
-            {currentIndex < questions.length - 1
-              ? language === 'bn'
-                ? 'সেভ ও পরবর্তী'
-                : 'Save & Next'
-              : t.quiz.submit}
-          </Text>
-        </Pressable>
+          <Pressable
+            onPress={() => {
+              setSelectedLeftId(null);
+              if (currentIndex < questions.length - 1) {
+                setCurrentIndex((i) => i + 1);
+              } else {
+                setShowConfirmModal(true);
+              }
+            }}
+            style={[styles.nextNavyBtn, { backgroundColor: colors.navy }]}
+          >
+            <Text style={styles.nextNavyText}>
+              {currentIndex < questions.length - 1 ? t.quiz.next : t.quiz.submit}
+            </Text>
+            <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+          </Pressable>
+        </View>
       </View>
 
       <Modal
@@ -809,122 +754,65 @@ export function QuizScreen() {
           <View
             style={[
               styles.progressSheet,
-              { backgroundColor: colors.background, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <View style={styles.progressHeader}>
-              <Pressable
-                onPress={() => setShowNavModal(false)}
-                style={styles.progressBackBtn}
-              >
-                <Ionicons
-                  name="chevron-back"
-                  size={20}
-                  color={colors.textPrimary}
-                />
-                <Text
-                  style={[styles.progressTitle, { color: colors.textPrimary }]}
-                >
-                  {language === 'bn' ? 'পরীক্ষার অগ্রগতি' : 'Exam Progress'}
-                </Text>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                {t.quiz.navigator}
+              </Text>
+              <Pressable onPress={() => setShowNavModal(false)}>
+                <Ionicons name="close" size={22} color={colors.textPrimary} />
               </Pressable>
             </View>
 
-            <View
-              style={[
-                styles.paletteSurface,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.paletteGrid}>
-                {questions.map((q, idx) => {
-                  const answered = isQuestionAnswered(q, answers[q.id]);
-                  const marked = markedIds.includes(q.id);
-                  const isCurrent = idx === currentIndex;
-                  return (
-                    <Pressable
-                      key={q.id}
-                      onPress={() => {
-                        setCurrentIndex(idx);
-                        setSelectedLeftId(null);
-                        setShowNavModal(false);
-                      }}
+            <View style={styles.paletteGrid}>
+              {questions.map((q, idx) => {
+                const answered = isQuestionAnswered(q, answers[q.id]);
+                const marked = markedIds.includes(q.id);
+                const isCurrent = idx === currentIndex;
+                return (
+                  <Pressable
+                    key={q.id}
+                    onPress={() => {
+                      setCurrentIndex(idx);
+                      setSelectedLeftId(null);
+                      setShowNavModal(false);
+                    }}
+                    style={[
+                      styles.paletteSquare,
+                      {
+                        backgroundColor: isCurrent
+                          ? colors.navy
+                          : answered
+                            ? colors.successSoft
+                            : colors.surfaceSecondary,
+                        borderColor: marked
+                          ? colors.gold
+                          : answered
+                            ? colors.success
+                            : colors.border,
+                        borderWidth: marked ? 2 : 1,
+                      },
+                    ]}
+                  >
+                    <Text
                       style={[
-                        styles.paletteSquare,
+                        styles.paletteNum,
                         {
-                          backgroundColor: isCurrent
-                            ? colors.primary
+                          color: isCurrent
+                            ? '#FFFFFF'
                             : answered
-                              ? '#8FA8E8'
-                              : colors.surface,
-                          borderColor: marked
-                            ? colors.gold
-                            : isCurrent || answered
-                              ? 'transparent'
-                              : colors.borderStrong,
-                          borderWidth: marked ? 2 : 1,
+                              ? colors.success
+                              : colors.textPrimary,
                         },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.paletteNum,
-                          {
-                            color:
-                              isCurrent || answered
-                                ? '#FFFFFF'
-                                : colors.textPrimary,
-                          },
-                        ]}
-                      >
-                        {idx + 1}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View
-              style={[
-                styles.legendBox,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.legendPair}>
-                <View
-                  style={[styles.legendSwatch, { backgroundColor: '#8FA8E8' }]}
-                />
-                <Text style={[styles.legendLabel, { color: colors.textPrimary }]}>
-                  {t.quiz.answered} ({answeredCount})
-                </Text>
-              </View>
-              <View style={styles.legendPair}>
-                <View
-                  style={[
-                    styles.legendSwatch,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.borderStrong,
-                      borderWidth: 1,
-                    },
-                  ]}
-                />
-                <Text style={[styles.legendLabel, { color: colors.textPrimary }]}>
-                  {t.quiz.unanswered} ({questions.length - answeredCount})
-                </Text>
-              </View>
-              <View style={styles.legendPair}>
-                <View
-                  style={[
-                    styles.legendSwatch,
-                    { backgroundColor: colors.primary },
-                  ]}
-                />
-                <Text style={[styles.legendLabel, { color: colors.textPrimary }]}>
-                  Current Question
-                </Text>
-              </View>
+                      {idx + 1}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             <Pressable
@@ -932,11 +820,10 @@ export function QuizScreen() {
                 setShowNavModal(false);
                 setShowConfirmModal(true);
               }}
-              style={[styles.modalSubmitBtn, { backgroundColor: colors.primary }]}
+              style={[styles.modalSubmitBtn, { backgroundColor: colors.navy }]}
             >
-              <Text style={[styles.saveNextText, { color: colors.primaryText }]}>
-                {language === 'bn' ? 'পরীক্ষা জমা দিন' : 'Finish Exam'} (
-                {answeredCount}/{questions.length})
+              <Text style={styles.nextNavyText}>
+                {t.quiz.submit} ({answeredCount}/{questions.length})
               </Text>
             </Pressable>
           </View>
@@ -974,17 +861,15 @@ export function QuizScreen() {
                   { backgroundColor: colors.surfaceSecondary },
                 ]}
               >
-                <Text style={[styles.backBtnText, { color: colors.textPrimary }]}>
+                <Text style={[styles.prevText, { color: colors.textPrimary }]}>
                   {t.quiz.cancel}
                 </Text>
               </Pressable>
               <Pressable
                 onPress={() => finalizeAndSubmit(false)}
-                style={[styles.modalBtn, { backgroundColor: colors.primary }]}
+                style={[styles.modalBtn, { backgroundColor: colors.navy }]}
               >
-                <Text style={[styles.saveNextText, { color: colors.primaryText }]}>
-                  {t.quiz.confirmSubmit}
-                </Text>
+                <Text style={styles.nextNavyText}>{t.quiz.confirmSubmit}</Text>
               </Pressable>
             </View>
           </View>
@@ -1013,112 +898,65 @@ function formatCorrectAnswer(q: QuizQuestion, lang: 'en' | 'bn'): string {
 }
 
 const styles = StyleSheet.create({
-  examTitleBar: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 10,
+  navyTopBar: {
+    paddingVertical: 14,
   },
-  cobaltHeader: {
-    borderRadius: 16,
-    padding: 16,
-    gap: 14,
-    marginBottom: 14,
+  topBarInner: {
+    width: '100%',
+    alignSelf: 'center',
   },
-  cobaltTopRow: {
+  topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  cobaltSub: {
-    color: 'rgba(255,255,255,0.78)',
-    fontSize: 12,
-    fontWeight: '600',
+  headerBackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 36,
   },
-  cobaltCount: {
+  qCounterTitle: {
     color: '#FFFFFF',
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
-  cobaltRight: {
+  topRightRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
-  finishPill: {
-    backgroundColor: '#FFFFFF',
-    minHeight: 36,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    justifyContent: 'center',
-  },
-  finishPillText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  gridIconBtn: {
-    width: 36,
-    height: 36,
+  gridMapBtn: {
+    width: 34,
+    height: 34,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(255,255,255,0.16)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  segmentedBar: {
+  timerChip: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 5,
   },
-  segTick: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-  },
-  timerStrip: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  timerLabel: {
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  timerValue: {
-    fontSize: 16,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  timerTotal: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  markPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  markPillText: {
-    fontSize: 12,
+  timerText: {
+    fontSize: 15,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   questionScroll: {
     flex: 1,
   },
   questionScrollContent: {
-    paddingBottom: 20,
-  },
-  questionCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 18,
-    gap: 14,
+    width: '100%',
+    alignSelf: 'center',
+    paddingTop: 22,
+    paddingBottom: 28,
+    gap: 16,
   },
   passageCard: {
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     padding: 14,
     gap: 6,
@@ -1128,25 +966,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   passageBody: {
-    fontSize: 13,
-    lineHeight: 20,
-  },
-  promptHeader: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'flex-start',
-  },
-  qIdxNum: {
-    fontSize: 16,
-    fontWeight: '800',
-    marginTop: 2,
-    fontVariant: ['tabular-nums'],
+    fontSize: 14,
+    lineHeight: 21,
   },
   questionPrompt: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '700',
-    lineHeight: 23,
+    fontSize: 19,
+    fontWeight: '800',
+    lineHeight: 27,
   },
   mathBox: {
     borderRadius: 12,
@@ -1160,7 +986,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   imageCard: {
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     padding: 10,
     alignItems: 'center',
@@ -1192,6 +1018,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loadImgText: {
+    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -1202,32 +1029,35 @@ const styles = StyleSheet.create({
   optionsWrap: {
     gap: 10,
   },
-  optionRow: {
-    minHeight: 50,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
+  optionCard: {
+    minHeight: 56,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  radioCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
+  letterBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  letterText: {
+    fontSize: 13,
+    fontWeight: '800',
   },
   optionLabel: {
     flex: 1,
     fontSize: 15,
     lineHeight: 21,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   fillInput: {
-    minHeight: 50,
+    minHeight: 52,
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 14,
@@ -1266,80 +1096,77 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  bottomBar: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingTop: 12,
-    paddingBottom: 8,
-    borderTopWidth: 1,
-  },
-  backBtn: {
-    flex: 0.9,
+  markReviewBtn: {
     minHeight: 46,
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1,
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
   },
-  backBtnText: {
+  markReviewText: {
     fontSize: 14,
     fontWeight: '600',
   },
-  skipBtn: {
-    flex: 0.9,
-    minHeight: 46,
-    borderRadius: 10,
+  bottomBarWrap: {
+    borderTopWidth: 1,
+    paddingVertical: 12,
+  },
+  bottomBarInner: {
+    width: '100%',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  prevBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 6,
   },
-  skipBtnText: {
+  prevText: {
     fontSize: 14,
     fontWeight: '700',
   },
-  saveNextBtn: {
-    flex: 1.5,
-    minHeight: 46,
-    borderRadius: 10,
+  nextNavyBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 6,
   },
-  saveNextText: {
+  nextNavyText: {
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: 'rgba(10, 36, 99, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   progressSheet: {
     width: '100%',
-    maxWidth: 440,
+    maxWidth: 420,
     borderRadius: 20,
     borderWidth: 1,
-    padding: 18,
-    gap: 14,
+    padding: 20,
+    gap: 16,
   },
-  progressHeader: {
+  modalHeader: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  progressBackBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 36,
-  },
-  progressTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  paletteSurface: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
   },
   paletteGrid: {
     flexDirection: 'row',
@@ -1348,48 +1175,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   paletteSquare: {
-    width: 56,
-    height: 56,
+    width: 54,
+    height: 54,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   paletteNum: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  legendBox: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 14,
-  },
-  legendPair: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  legendSwatch: {
-    width: 14,
-    height: 14,
-    borderRadius: 4,
-  },
-  legendLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
   modalSubmitBtn: {
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
   },
   modalCard: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 400,
     borderRadius: 18,
     borderWidth: 1,
     padding: 20,

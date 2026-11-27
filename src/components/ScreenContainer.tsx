@@ -15,6 +15,8 @@ interface ScreenContainerProps {
   scrollable?: boolean;
   contentStyle?: ViewStyle;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
+  noPadding?: boolean;
+  topBgColor?: string;
 }
 
 export function ScreenContainer({
@@ -22,6 +24,8 @@ export function ScreenContainer({
   scrollable = true,
   contentStyle,
   edges = ['top'],
+  noPadding = false,
+  topBgColor,
 }: ScreenContainerProps) {
   const themeMode = useAppStore((s) => s.themeMode);
   const colors = getThemeColors(themeMode);
@@ -32,8 +36,9 @@ export function ScreenContainer({
       style={[
         styles.inner,
         {
-          maxWidth: contentMaxWidth,
-          paddingHorizontal: horizontalPadding,
+          maxWidth: noPadding ? undefined : contentMaxWidth,
+          paddingHorizontal: noPadding ? 0 : horizontalPadding,
+          paddingTop: noPadding ? 0 : 14,
         },
         contentStyle,
       ]}
@@ -45,18 +50,23 @@ export function ScreenContainer({
   return (
     <SafeAreaView
       edges={edges}
-      style={[styles.safe, { backgroundColor: colors.background }]}
+      style={[
+        styles.safe,
+        { backgroundColor: topBgColor ?? colors.background },
+      ]}
     >
       {scrollable ? (
         <ScrollView
-          style={styles.scroll}
+          style={[styles.scroll, { backgroundColor: colors.background }]}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={Platform.OS !== 'web'}
         >
           {innerContent}
         </ScrollView>
       ) : (
-        <View style={styles.flexOne}>{innerContent}</View>
+        <View style={[styles.flexOne, { backgroundColor: colors.background }]}>
+          {innerContent}
+        </View>
       )}
     </SafeAreaView>
   );
@@ -73,12 +83,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 36,
+    paddingBottom: 32,
     alignItems: 'center',
   },
   inner: {
     width: '100%',
     alignSelf: 'center',
-    paddingTop: 16,
   },
 });

@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenContainer } from '../components/ScreenContainer';
-import { SegmentedControl } from '../components/SegmentedControl';
 import { useRewardsQuery } from '../hooks/useQuizBanglaData';
 import { useTranslations } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
 import { getThemeColors, useResponsiveLayout } from '../theme/tokens';
 
-type RewardsTab = 'digital' | 'physical' | 'claims';
+type RewardsTab = 'all' | 'digital' | 'physical' | 'claims';
 
 export function RewardsScreen() {
-  const { isTablet } = useResponsiveLayout();
+  const { isTablet, contentMaxWidth, horizontalPadding } = useResponsiveLayout();
   const language = useAppStore((s) => s.language);
   const themeMode = useAppStore((s) => s.themeMode);
   const user = useAppStore((s) => s.user);
@@ -22,213 +21,238 @@ export function RewardsScreen() {
   const t = useTranslations(language);
   const { data: rewards = [] } = useRewardsQuery();
 
-  const [tab, setTab] = useState<RewardsTab>('digital');
+  const [tab, setTab] = useState<RewardsTab>('all');
 
-  const visibleRewards = rewards.filter((r) => r.kind === tab);
+  const visibleRewards =
+    tab === 'all' ? rewards : rewards.filter((r) => r.kind === tab);
+
+  const tabs: { value: RewardsTab; label: string }[] = [
+    { value: 'all', label: t.competitions.allCategories },
+    { value: 'digital', label: language === 'bn' ? 'ডিজিটাল' : 'Certificates' },
+    { value: 'physical', label: language === 'bn' ? 'পুরস্কার' : 'Prizes' },
+    { value: 'claims', label: `${t.rewards.myClaims} (${claims.length})` },
+  ];
 
   return (
-    <ScreenContainer>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>
-          {t.rewards.title}
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {t.rewards.subtitle}
-        </Text>
+    <ScreenContainer noPadding edges={['top']} topBgColor={colors.navy}>
+      <View style={[styles.navyHeader, { backgroundColor: colors.navy }]}>
+        <View
+          style={[
+            styles.headerInner,
+            { maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding },
+          ]}
+        >
+          <Text style={styles.headerTitle}>{t.rewards.title}</Text>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={styles.pillRow}>
+              {tabs.map((tb) => {
+                const active = tb.value === tab;
+                return (
+                  <Pressable
+                    key={tb.value}
+                    onPress={() => setTab(tb.value)}
+                    style={[
+                      styles.pillBtn,
+                      {
+                        backgroundColor: active
+                          ? '#FFFFFF'
+                          : 'rgba(255,255,255,0.14)',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.pillText,
+                        { color: active ? colors.navy : '#FFFFFF' },
+                      ]}
+                    >
+                      {tb.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </View>
       </View>
 
       <View
         style={[
-          styles.balanceCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          styles.bodyWrap,
+          { maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding },
         ]}
       >
-        <View>
-          <Text style={[styles.balLabel, { color: colors.textMuted }]}>
-            {t.home.levelLabel} {user.level} · Available Milestone XP
-          </Text>
-          <Text style={[styles.balVal, { color: colors.primary }]}>
-            {user.xp.toLocaleString()} XP
-          </Text>
-        </View>
-        <Ionicons name="ribbon-outline" size={28} color={colors.gold} />
-      </View>
-
-      <View style={styles.tabsWrap}>
-        <SegmentedControl<RewardsTab>
-          selectedValue={tab}
-          onSelect={setTab}
-          scrollable={false}
-          options={[
-            { value: 'digital', label: t.rewards.digital },
-            { value: 'physical', label: t.rewards.physical },
-            { value: 'claims', label: `${t.rewards.myClaims} (${claims.length})` },
-          ]}
-        />
-      </View>
-
-      {tab === 'claims' ? (
-        claims.length === 0 ? (
-          <View
-            style={[
-              styles.emptyCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-              {t.rewards.noClaimsYet}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.listGap}>
-            {claims.map((c) => (
-              <View
-                key={c.id}
-                style={[
-                  styles.claimCard,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                <Text style={[styles.rewardTitle, { color: colors.textPrimary }]}>
-                  {language === 'bn' ? c.rewardTitleBn : c.rewardTitle}
-                </Text>
-                <Text style={[styles.metaLine, { color: colors.textMuted }]}>
-                  Ref: {c.referenceCode} · Claimed {c.claimedAt}
-                </Text>
-                <Text style={[styles.statusLine, { color: colors.primary }]}>
-                  Verification: {c.verificationStatus.replace('_', ' ')} · Delivery:{' '}
-                  {c.deliveryStatus.replace('_', ' ')}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )
-      ) : (
-        <View style={isTablet ? styles.gridTwo : styles.listGap}>
-          {visibleRewards.map((item) => {
-            const alreadyClaimed = claims.some((c) => c.rewardId === item.id);
-            const eligible = user.xp >= item.requiredXp && item.isEligible;
-            return (
-              <View
-                key={item.id}
-                style={[
-                  styles.rewardCard,
-                  isTablet ? styles.gridCell : undefined,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                <View style={styles.rewardTop}>
-                  <View
-                    style={[
-                      styles.iconWrap,
-                      { backgroundColor: colors.primarySoft },
-                    ]}
-                  >
-                    <Ionicons
-                      name={item.iconName as keyof typeof Ionicons.glyphMap}
-                      size={22}
-                      color={colors.primary}
-                    />
-                  </View>
-                  <View style={styles.rewardHeadText}>
-                    <Text
-                      style={[styles.rewardTitle, { color: colors.textPrimary }]}
-                    >
-                      {language === 'bn' ? item.titleBn : item.title}
-                    </Text>
-                    <Text style={[styles.metaLine, { color: colors.textMuted }]}>
-                      {item.competitionTitle}
-                    </Text>
-                  </View>
-                </View>
-
-                <Text style={[styles.rewardDesc, { color: colors.textSecondary }]}>
-                  {language === 'bn' ? item.descriptionBn : item.description}
-                </Text>
-
-                <Text style={[styles.metaLine, { color: colors.textMuted }]}>
-                  {t.rewards.requiredXp}: {item.requiredXp.toLocaleString()} ·{' '}
-                  {t.rewards.winners}: {item.winnerCount} · {t.rewards.deadline}:{' '}
-                  {item.claimDeadline}
-                </Text>
-
-                <Pressable
-                  disabled={!eligible || alreadyClaimed}
-                  onPress={() => claimReward(item)}
+        {tab === 'claims' ? (
+          claims.length === 0 ? (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+                {t.rewards.noClaimsYet}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.listGap}>
+              {claims.map((c) => (
+                <View
+                  key={c.id}
                   style={[
-                    styles.claimBtn,
+                    styles.claimCard,
                     {
-                      backgroundColor: alreadyClaimed
-                        ? colors.surfaceSecondary
-                        : eligible
-                          ? colors.primary
-                          : colors.surfaceSecondary,
-                      opacity: eligible || alreadyClaimed ? 1 : 0.7,
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
                     },
                   ]}
                 >
                   <Text
+                    style={[styles.rewardTitle, { color: colors.textPrimary }]}
+                  >
+                    {language === 'bn' ? c.rewardTitleBn : c.rewardTitle}
+                  </Text>
+                  <Text style={[styles.metaLine, { color: colors.textMuted }]}>
+                    Ref: {c.referenceCode} · Claimed {c.claimedAt}
+                  </Text>
+                  <Text style={[styles.statusLine, { color: colors.success }]}>
+                    {c.verificationStatus.replace('_', ' ')} ·{' '}
+                    {c.deliveryStatus.replace('_', ' ')}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )
+        ) : (
+          <View style={isTablet ? styles.gridTwo : styles.listGap}>
+            {visibleRewards.map((item) => {
+              const alreadyClaimed = claims.some((c) => c.rewardId === item.id);
+              const eligible = user.xp >= item.requiredXp && item.isEligible;
+              const iconBg =
+                item.kind === 'digital' ? colors.goldSoft : colors.lavenderHero;
+              const iconColor =
+                item.kind === 'digital' ? colors.gold : colors.primary;
+
+              return (
+                <View
+                  key={item.id}
+                  style={[
+                    styles.rewardRowCard,
+                    isTablet && styles.gridCell,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <View style={[styles.badgeBox, { backgroundColor: iconBg }]}>
+                    <Ionicons
+                      name={item.iconName as keyof typeof Ionicons.glyphMap}
+                      size={26}
+                      color={iconColor}
+                    />
+                  </View>
+
+                  <View style={styles.rewardInfo}>
+                    <Text
+                      style={[styles.rewardTitle, { color: colors.textPrimary }]}
+                      numberOfLines={2}
+                    >
+                      {language === 'bn' ? item.titleBn : item.title}
+                    </Text>
+                    <Text
+                      style={[styles.rewardSub, { color: colors.textMuted }]}
+                      numberOfLines={2}
+                    >
+                      {language === 'bn'
+                        ? item.eligibilityCriteriaBn
+                        : item.eligibilityCriteria}
+                    </Text>
+                  </View>
+
+                  <Pressable
+                    disabled={!eligible || alreadyClaimed}
+                    onPress={() => claimReward(item)}
                     style={[
-                      styles.claimBtnText,
+                      styles.actionPill,
                       {
-                        color: alreadyClaimed
-                          ? colors.textMuted
+                        backgroundColor: alreadyClaimed
+                          ? colors.success
                           : eligible
-                            ? colors.primaryText
-                            : colors.textSecondary,
+                            ? colors.navy
+                            : colors.surfaceSecondary,
                       },
                     ]}
                   >
-                    {alreadyClaimed
-                      ? t.rewards.claimed
-                      : eligible
-                        ? t.rewards.claimNow
-                        : `${t.rewards.locked} (${item.requiredXp} XP)`}
-                  </Text>
-                </Pressable>
-              </View>
-            );
-          })}
-        </View>
-      )}
+                    <Text
+                      style={[
+                        styles.actionPillText,
+                        {
+                          color:
+                            alreadyClaimed || eligible
+                              ? '#FFFFFF'
+                              : colors.textMuted,
+                        },
+                      ]}
+                    >
+                      {alreadyClaimed
+                        ? language === 'bn'
+                          ? 'সংগৃহীত'
+                          : 'Owned'
+                        : eligible
+                          ? language === 'bn'
+                            ? 'দাবি'
+                            : 'Claim'
+                          : `${item.requiredXp} XP`}
+                    </Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </View>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: 4,
+  navyHeader: {
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    paddingTop: 14,
+    paddingBottom: 18,
     marginBottom: 16,
   },
-  title: {
+  headerInner: {
+    width: '100%',
+    alignSelf: 'center',
+    gap: 14,
+  },
+  headerTitle: {
+    color: '#FFFFFF',
     fontSize: 24,
     fontWeight: '800',
   },
-  subtitle: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  balanceCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 18,
+  pillRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: 8,
+  },
+  pillBtn: {
+    minHeight: 36,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 14,
   },
-  balLabel: {
-    fontSize: 12,
-    fontWeight: '600',
+  pillText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
-  balVal: {
-    fontSize: 24,
-    fontWeight: '800',
-    marginTop: 2,
-    fontVariant: ['tabular-nums'],
-  },
-  tabsWrap: {
-    marginBottom: 16,
+  bodyWrap: {
+    width: '100%',
+    alignSelf: 'center',
   },
   listGap: {
     gap: 12,
@@ -236,58 +260,48 @@ const styles = StyleSheet.create({
   gridTwo: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 14,
+    gap: 12,
   },
   gridCell: {
     width: '48.8%',
   },
-  rewardCard: {
+  rewardRowCard: {
     borderRadius: 16,
     borderWidth: 1,
-    padding: 18,
-    gap: 10,
-  },
-  rewardTop: {
+    padding: 14,
     flexDirection: 'row',
-    gap: 12,
     alignItems: 'center',
+    gap: 12,
   },
-  iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+  badgeBox: {
+    width: 58,
+    height: 58,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  rewardHeadText: {
+  rewardInfo: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   rewardTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
   },
-  rewardDesc: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  metaLine: {
+  rewardSub: {
     fontSize: 12,
-    fontVariant: ['tabular-nums'],
+    lineHeight: 17,
   },
-  statusLine: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  claimBtn: {
-    minHeight: 44,
-    borderRadius: 10,
+  actionPill: {
+    minHeight: 36,
+    minWidth: 74,
+    paddingHorizontal: 14,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 4,
   },
-  claimBtnText: {
-    fontSize: 13,
+  actionPillText: {
+    fontSize: 12,
     fontWeight: '700',
   },
   claimCard: {
@@ -295,6 +309,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 16,
     gap: 6,
+  },
+  metaLine: {
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  statusLine: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   emptyCard: {
     borderRadius: 14,
